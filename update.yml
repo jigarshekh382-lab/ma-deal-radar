@@ -1,0 +1,25 @@
+name: Update deals
+on:
+  schedule: [{cron: "*/5 * * * *"}]
+  workflow_dispatch:
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: radar}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: python fetch.py
+        env: {SEC_USER_AGENT: "${{ secrets.SEC_USER_AGENT }}"}
+      - run: |
+          git config user.name radar-bot
+          git config user.email radar-bot@users.noreply.github.com
+          git add data.json
+          git diff --cached --quiet || (git commit -m "Update deals" && git push)
+          mkdir _site && cp index.html data.json _site/
+      - uses: actions/upload-pages-artifact@v4
+        with: {path: _site}
+      - uses: actions/deploy-pages@v4

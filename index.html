@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M&A Deal Radar</title>
+<style>:root{color-scheme:light dark}body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:auto;padding:16px}
+input,select{font:inherit;padding:8px;margin:0 6px 8px 0}article{border-top:1px solid #8886;padding:10px 0}</style>
+<h1>M&amp;A Deal Radar</h1><p>SEC filings only, machine sorted. Verify each one. <span id="info">Loading…</span></p>
+<input id="q" placeholder="Search company" aria-label="Search company">
+<select id="s" aria-label="Sector"><option value="">All sectors</option><option>FIG</option><option>Metals &amp; Mining</option><option>Other</option></select>
+<div id="list"></div>
+<script>
+let data={deals:[]};
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(){
+const v=data.deals.filter(d=>(!$('s').value||d.sector===$('s').value)&&d.company.toLowerCase().includes($('q').value.toLowerCase()));
+$('list').innerHTML=v.map(d=>`<article><b>${esc(d.company)}</b> (${esc(d.role)})<br>${esc(d.status)}, ${esc(d.sector)}, form ${esc(d.form)}<br>${new Date(d.date).toLocaleString()} <a href="${esc(d.link)}" target="_blank" rel="noopener">Open filing</a></article>`).join('')||'<p>No filings match.</p>';
+}
+async function load(){
+try{
+data=await (await fetch('data.json?t='+Date.now())).json();
+$('info').textContent='Last checked '+new Date(data.checked).toLocaleString()+(data.errors.length?'. Some sources failed.':'');
+draw();
+}catch(e){$('info').textContent='Could not load data. Run the workflow first.'}
+}
+$('q').oninput=$('s').oninput=draw;load();setInterval(load,60000);
+</script>
